@@ -137,7 +137,37 @@ paths:
                   type: string
       responses:
         '200':
-          description: Captain transferred
+          description: Captain transferred. Client must re-GET the roster to receive updated _links.
+        '400':
+          description: Bad request - self-transfer (SELF_CAPTAIN_TRANSFER) or invalid payload (VALIDATION_ERROR)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDto'
+        '401':
+          description: Unauthorized - missing or invalid Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDto'
+        '403':
+          description: Forbidden - caller is not the current roster captain (FORBIDDEN_NOT_CAPTAIN)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDto'
+        '404':
+          description: Roster not found (ROSTER_NOT_FOUND) or new captain is not a member of this roster (NOT_FOUND_MEMBER)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDto'
+        '409':
+          description: Conflict - roster is LOCKED or ARCHIVED (ROSTER_NOT_IN_DRAFT)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDto'
 
   /api/v1/rosters/{id}/lock:
     post:
@@ -307,6 +337,39 @@ paths:
         '200':
           description: RR Delta & Tier Status
 
+  /api/v1/health:
+    get:
+      summary: Liveness / readiness probe (public, no Bearer token)
+      description: |
+        Implemented by every service on its own port:
+        roster-service (8080), match-analytics-service (8081), rank-calculator-service (8082).
+        Called fire-and-forget by the frontend `prewarmCloudServices()` to wake scaled-to-zero
+        Cloud Run instances. Services with a database run `SELECT 1` against PostgreSQL;
+        rank-calculator-service is stateless and reports `database: N/A`.
+      tags: [Observability]
+      security: []
+      responses:
+        '200':
+          description: Service is up (and its database is reachable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: UP
+                service: roster-service
+                database: UP
+        '503':
+          description: Service is running, but its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: DOWN
+                service: match-analytics-service
+                database: DOWN
+
 components:
   securitySchemes:
     bearerAuth:
@@ -315,6 +378,20 @@ components:
       bearerFormat: JWT
 
   schemas:
+    HealthResponse:
+      type: object
+      required: [status, service, database]
+      properties:
+        status:
+          type: string
+          enum: [UP, DOWN]
+        service:
+          type: string
+          example: roster-service
+        database:
+          type: string
+          enum: [UP, DOWN, N/A]
+
     LoginRequest:
       type: object
       required: [playerTag, pin]

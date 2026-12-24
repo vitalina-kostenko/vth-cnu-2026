@@ -69,10 +69,10 @@ export function prewarmCloudServices() {
     // Warmup the cloud services by calling their health endpoints
     // This is a fire-and-forget call, so we don't need to wait for it
     if (ROSTER_SERVICE && ROSTER_SERVICE !== 'mock') {
-        fetch(`${ROSTER_SERVICE}/health`).catch(() => {});
+        fetch(`${ROSTER_SERVICE}/api/v1/health`).catch(() => {});
     }
     if (ANALYTICS_SERVICE && ANALYTICS_SERVICE !== 'mock') {
-        fetch(`${ANALYTICS_SERVICE}/health`).catch(() => {});
+        fetch(`${ANALYTICS_SERVICE}/api/v1/health`).catch(() => {});
     }
 }
 
@@ -87,7 +87,9 @@ function mockServerLinks(roster) {
     const members = roster.members || [];
     if (roster.status === 'DRAFT') {
         links.add_agent = { href: `/api/v1/rosters/${id}/agents`, method: 'POST' };
-        links.transfer_captain = { href: `/api/v1/rosters/${id}/captain`, method: 'PUT' };
+        if (roster.captainId === CURRENT_USER_ID) {
+            links.transfer_captain = { href: `/api/v1/rosters/${id}/captain`, method: 'PUT' };
+        }
         if (members.length >= 5) links.lock_in = { href: `/api/v1/rosters/${id}/lock`, method: 'POST' };
         for (const m of members) {
             links[`remove_agent_${m.agentKey}`] = { href: `/api/v1/rosters/${id}/agents/${m.agentKey}`, method: 'DELETE' };
@@ -368,6 +370,148 @@ export function renderRosterUI(roster, reason = 'unknown') {
         btn.onclick = () => unarchiveRoster();
         actionsBox.appendChild(btn);
     }
+
+    if (roster._links && roster._links.transfer_captain) {
+        const candidates = members.filter(m => m.playerId !== roster.captainId);
+        if (candidates.length > 0) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex items-center gap-2';
+
+            const select = document.createElement('select');
+            select.id = 'captain-select';
+            select.className = 'bg-valodark border border-gray-700 px-2 py-1 rounded text-gray-200 text-xs font-mono';
+            for (const m of candidates) {
+                const opt = document.createElement('option');
+                opt.value = m.playerId;
+                opt.textContent = `${m.playerTag || m.playerId} (${m.agentKey})`;
+                select.appendChild(opt);
+            }
+
+            const btn = document.createElement('button');
+            btn.id = 'transfer-captain-btn';
+            btn.className = 'bg-purple-600 hover:bg-purple-700 text-white font-teko text-lg tracking-wider px-4 py-1.5 clip-button uppercase';
+            btn.textContent = 'TRANSFER CAPTAIN';
+            btn.onclick = () => transferCaptain(select.value, roster);
+
+            wrapper.appendChild(select);
+            wrapper.appendChild(btn);
+            actionsBox.appendChild(wrapper);
+        }
+    }
+}
+
+const CAPTAIN_ERROR_MESSAGES = {
+    400: 'Invalid captain transfer request',
+    403: 'Only the current captain can transfer captaincy',
+    404: 'Selected player is not a member of this roster',
+    409: 'Roster is LOCKED or ARCHIVED — captain cannot be changed'
+};
+
+function showCaptainFeedback(message, isError) {
+    const box = document.getElementById('captain-feedback');
+    if (!box) return;
+    box.innerHTML = message
+        ? `<div class="p-2 mt-2 rounded text-xs font-mono ${isError
+            ? 'bg-red-950/80 border border-red-500/60 text-red-200'
+            : 'bg-emerald-950/80 border border-emerald-500/60 text-emerald-200'}">${message}</div>`
+        : '';
+}
+
+export async function refreshRoster(roster = currentRoster) {
+    const selfLink = roster && roster._links && roster._links.self;
+    if (!selfLink) {
+        await loadRoster();
+        return currentRoster;
+    }
+    const token = localStorage.getItem('jwt_token') || 'mock-jwt-token';
+    const res = await apiFetch(resolveHalUrl(selfLink.href), {
+        method: 'GET',
+        headers: {
+            'X-Player-Id': CURRENT_USER_ID,
+            'Authorization': `Bearer ${token}`
+        }
+    });
+    if (!res.ok) {
+        throw new Error(`Failed to reload roster (HTTP ${res.status})`);
+    }
+    currentRoster = await res.json();
+    renderRosterUI(currentRoster);
+    return currentRoster;
+}
+
+export async function transferCaptain(newCaptainId, roster = currentRoster) {
+    showCaptainFeedback('', false);
+    const link = roster && roster._links && roster._links.transfer_captain;
+    if (!link) {
+        const message = 'This roster does not allow transferring captaincy right now.';
+        showCaptainFeedback(message, true);
+        return { ok: false, status: 0, message };
+    }
+    if (!newCaptainId) {
+        const message = 'Choose a player who will become the new captain.';
+        showCaptainFeedback(message, true);
+        return { ok: false, status: 0, message };
+    }
+
+    if (ROSTER_SERVICE === 'mock') {
+        roster.captainId = newCaptainId;
+        for (const m of roster.members || []) {
+            m.roleType = m.playerId === newCaptainId ? 'CAPTAIN' : 'PLAYER';
+        }
+        roster._links = mockServerLinks(roster);
+        currentRoster = roster;
+        renderRosterUI(roster);
+        showCaptainFeedback('Captaincy transferred.', false);
+        return { ok: true, status: 200, message: 'Captaincy transferred.' };
+    }
+
+    const token = localStorage.getItem('jwt_token') || 'mock-jwt-token';
+    let res;
+    try {
+        res = await apiFetch(resolveHalUrl(link.href), {
+            method: link.method || 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Player-Id': CURRENT_USER_ID,
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ newCaptainId })
+        });
+    } catch (e) {
+        const message = `Captain transfer failed: ${e.message || 'network error'}`;
+        showCaptainFeedback(message, true);
+        return { ok: false, status: 0, message };
+    }
+
+    if (res.ok) {
+        try {
+            await refreshRoster(roster);
+        } catch (e) {
+            console.error('Roster reload after captain transfer failed:', e);
+        }
+        showCaptainFeedback('Captaincy transferred.', false);
+        return { ok: true, status: res.status, message: 'Captaincy transferred.' };
+    }
+
+    let serverMessage = '';
+    try {
+        const body = await res.json();
+        serverMessage = body?.message || body?._embedded?.errors?.[0]?.message || '';
+    } catch {
+        serverMessage = '';
+    }
+    const base = CAPTAIN_ERROR_MESSAGES[res.status] || `Captain transfer failed (HTTP ${res.status})`;
+    const message = serverMessage ? `${base}: ${serverMessage}` : base;
+
+    if (res.status === 403 || res.status === 409) {
+        try {
+            await refreshRoster(roster);
+        } catch (e) {
+            console.error('Roster reload after failed captain transfer failed:', e);
+        }
+    }
+    showCaptainFeedback(message, true);
+    return { ok: false, status: res.status, message };
 }
 
 function renderAgentCatalog() {
