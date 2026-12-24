@@ -13,6 +13,3 @@ frontend/.env.cloud.local
 .idea/
 *.iml
 .micronaut/
-AGENTS.local.md
-CLAUDE.local.md
-ANTIGRAVITY.local.md
