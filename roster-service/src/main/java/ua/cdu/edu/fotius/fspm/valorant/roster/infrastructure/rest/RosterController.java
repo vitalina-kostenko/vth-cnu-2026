@@ -4,11 +4,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import io.micronaut.context.annotation.Property;
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.core.convert.exceptions.ConversionErrorException;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
@@ -20,9 +22,13 @@ import io.micronaut.http.annotation.Get;
 import io.micronaut.http.annotation.Header;
 import io.micronaut.http.annotation.Post;
 import io.micronaut.http.annotation.Put;
+import io.micronaut.http.exceptions.HttpStatusException;
 import io.micronaut.serde.annotation.Serdeable;
 import io.micronaut.validation.Validated;
+import io.micronaut.web.router.exceptions.UnsatisfiedRouteException;
 import jakarta.inject.Inject;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -256,11 +262,49 @@ public class RosterController {
         } else if (ex.getCode().startsWith("ROSTER_ALREADY_ARCHIVED")) {
             status = HttpStatus.CONFLICT;
             log.warn("Domain error (conflict): {} - {}", ex.getCode(), ex.getMessage());
+        } else if (ex.getCode().startsWith("ROSTER_NOT_IN_DRAFT")) {
+            status = HttpStatus.CONFLICT;
+            log.warn("Domain error (conflict): {} - {}", ex.getCode(), ex.getMessage());
         } else {
             status = HttpStatus.BAD_REQUEST;
             log.error("Domain error (bad request): {} - {}", ex.getCode(), ex.getMessage());
         }
         return HttpResponse.status(status).body(new ErrorDto(ex.getCode(), ex.getMessage()));
+    }
+
+    @Error(exception = ConstraintViolationException.class)
+    public HttpResponse<ErrorDto> handleValidationError(HttpRequest<?> request, ConstraintViolationException ex) {
+        String message = ex.getConstraintViolations().stream()
+            .map(ConstraintViolation::getMessage)
+            .sorted()
+            .collect(Collectors.joining("; "));
+        log.warn("Validation error on {} {}: {}", request.getMethod(), request.getPath(), message);
+        return HttpResponse.badRequest(new ErrorDto("VALIDATION_ERROR", message));
+    }
+
+    @Error(exception = Exception.class)
+    public HttpResponse<ErrorDto> handleUnexpectedError(HttpRequest<?> request, Exception ex) {
+        if (ex instanceof DomainException domainEx) {
+            return handleDomainError(request, domainEx);
+        }
+        if (ex instanceof RosterNotFoundException notFoundEx) {
+            return handleNotFound(request, notFoundEx);
+        }
+        if (ex instanceof ConstraintViolationException validationEx) {
+            return handleValidationError(request, validationEx);
+        }
+        if (ex instanceof HttpStatusException statusEx) {
+            log.warn("HTTP error on {} {}: {} {}", request.getMethod(), request.getPath(), statusEx.getStatus(), statusEx.getMessage());
+            return HttpResponse.<ErrorDto>status(statusEx.getStatus())
+                .body(new ErrorDto("HTTP_" + statusEx.getStatus().getCode(), statusEx.getMessage()));
+        }
+        if (ex instanceof UnsatisfiedRouteException || ex instanceof ConversionErrorException) {
+            log.warn("Bad request on {} {}: {}", request.getMethod(), request.getPath(), ex.getMessage());
+            return HttpResponse.badRequest(new ErrorDto("BAD_REQUEST", "Request is missing required data or has an invalid format"));
+        }
+        log.error("Unexpected error on {} {}", request.getMethod(), request.getPath(), ex);
+        return HttpResponse.<ErrorDto>status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(new ErrorDto("INTERNAL_ERROR", "Internal server error"));
     }
 
     private RosterResponseDto toHalResponse(Roster roster, PlayerId viewerId) {

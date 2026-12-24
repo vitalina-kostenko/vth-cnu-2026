@@ -44,7 +44,7 @@ if (roster._links && roster._links.lock_in) {
 Якщо `ROSTER_SERVICE === 'mock'`, фронтенд працює без бекенду. Mock-режим **симулює сервер** через єдину функцію `mockServerLinks(roster)`, що віддзеркалює `RosterController.toHalResponse()`. Логіка дій (`executeHalAction`, `unarchiveRoster`, тощо) **ідентична** в обох режимах — різниця лише в джерелі даних.
 
 ### 5. Патерн стійкості до cold-start (Cloud Run)
-- `prewarmCloudServices()` — fire-and-forget `fetch` до `/health` обох сервісів при завантаженні сторінки (пробуджує scale-to-zero інстанси).
+- `prewarmCloudServices()` — fire-and-forget `fetch` to `/api/v1/health` of both services on page load (wakes up scale-to-zero instances).
 - `apiFetch(url, options)` — обгортка над `fetch()` з:
   - `AbortSignal.timeout(30000)` (запобігає зависанню при cold start).
   - Показ підказки «WAKING UP CLOUD SERVICES...» після 1.5 с.
