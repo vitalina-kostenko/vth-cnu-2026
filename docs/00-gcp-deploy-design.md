@@ -1,4 +1,4 @@
-# ADR 000 — GCP Cloud Run + Neon + Firebase Deployment Design (`vth-cnu-2026`)
+# ADR 000 - GCP Cloud Run + Neon + Firebase Deployment Design (`vth-cnu-2026`)
 
 **Статус:** Accepted
 **Дата:** 2026-11-25
@@ -14,7 +14,7 @@ This document specifies the cloud deployment architecture and implementation pla
 ### Core Design Principles
 1. **Single Project Config (`.env.cloud`):** Students configure exactly **one** gitignored file at the repository root (`.env.cloud`, copied from `.env.cloud.example`) containing 5 variables (`GCP_PROJECT_ID`, `GCP_REGION`, `JDBC_DATABASE_URL`, `DB_USER`, `DB_PASSWORD`). No manual editing of `.yml`, `.kts`, or `.json` files is required.
 2. **Two-Phase Cloud Run Deployment (Resolving `roster-service` <-> `match-analytics-service`):** Because Cloud Run assigns dynamic `*.run.app` URLs upon service creation, services are deployed bottom-up (`rank-calculator-service` -> `roster-service` -> `match-analytics-service`), followed by a fast Phase-2 wiring step (`gcloud run services update roster-service`) to inject `ANALYTICS_SERVICE_URL`.
-3. **Graceful Tolerance & Zero Hardcoded Localhost in Cloud:** `roster-service` tolerates a missing `ANALYTICS_SERVICE_URL` on initial boot by omitting `_links.submit_match` until Phase-2 wiring completes—preserving strict HATEOAS semantics without crashing or leaking `localhost` URLs into cloud responses.
+3. **Graceful Tolerance & Zero Hardcoded Localhost in Cloud:** `roster-service` tolerates a missing `ANALYTICS_SERVICE_URL` on initial boot by omitting `_links.submit_match` until Phase-2 wiring completes-preserving strict HATEOAS semantics without crashing or leaking `localhost` URLs into cloud responses.
 4. **Build-Time Injection for Firebase Frontend (No `.firebaserc` Required):** `Makefile` captures the live Cloud Run URLs from `gcloud run services describe` and passes them directly as environment variables (`VITE_ROSTER_SERVICE_URL`, `VITE_ANALYTICS_SERVICE_URL`) into `vite build --mode cloud`, then deploys using `firebase deploy --only hosting --project $(GCP_PROJECT_ID)`.
 5. **Cold-Start Mitigation (`min-instances=0` Friendly):** Combines Cloud Run `--cpu-boost`, Micronaut HTTP client `@Retryable` + extended `read-timeout`, and silent frontend `/health` pre-warming on page load so scale-from-zero wakeups remain smooth and free-tier safe.
 
@@ -47,7 +47,7 @@ This document specifies the cloud deployment architecture and implementation pla
 
 Apply the following targeted changes across the repository (reference templates are also included inside `patch/` in this archive).
 
-### 3.1 Root `build.gradle.kts` — Pin Jib Base Image Platform to `linux/amd64`
+### 3.1 Root `build.gradle.kts` - Pin Jib Base Image Platform to `linux/amd64`
 **Why:** Students or instructors on Apple Silicon (`arm64`) will otherwise push ARM64 container manifests that Cloud Run (`x86_64` / `linux/amd64`) rejects on deploy.
 * **Target:** `build.gradle.kts` inside `jib { from { ... } }`
 * **Change:**
@@ -95,7 +95,7 @@ Apply the following targeted changes across the repository (reference templates 
       connection-timeout: 15000
   ```
 
-### 3.3 `RosterController.java` — Environment-Driven & Tolerant `_links.submit_match`
+### 3.3 `RosterController.java` - Environment-Driven & Tolerant `_links.submit_match`
 **Why:** Hardcoding `http://localhost:8081/api/v1/matches/submit` breaks browser requests from Firebase Hosting (`*.web.app`). Furthermore, during Phase 1 of Cloud Run deploy, `ANALYTICS_SERVICE_URL` is not yet set.
 * **Targets:**
   * `roster-service/src/main/resources/application-dev.yml`: set `analytics.service.url: ${ANALYTICS_SERVICE_URL:http://localhost:8081}`
@@ -110,7 +110,7 @@ Apply the following targeted changes across the repository (reference templates 
     }
     ```
 
-### 3.4 `match-analytics-service` — Cold-Start Resilience (`@Retryable` + Timeouts)
+### 3.4 `match-analytics-service` - Cold-Start Resilience (`@Retryable` + Timeouts)
 **Why:** When all 3 Cloud Run services scale to `0`, a single `submit_match` call triggers a cascading cold start (`analytics` -> `roster` -> `rank-calculator` -> `roster`). Default HTTP client timeouts (~10s) can fail before downstream JVM + Flyway + Neon SSL finish booting.
 * **Targets:**
   * `match-analytics-service/src/main/resources/application-cloud.yml`:
@@ -171,4 +171,4 @@ Apply the following targeted changes across the repository (reference templates 
      ```
    * And configure Docker/Jib credentials: `gcloud auth configure-docker`.
 5. **Cold-Start UX Expectations:**
-   * Explain to students that `--min-instances=0` guarantees **$0 idle cost**, at the trade-off of a ~4–6 second wakeup on the very first request after 15 minutes of inactivity (`--cpu-boost` cuts this roughly in half).
+   * Explain to students that `--min-instances=0` guarantees **$0 idle cost**, at the trade-off of a ~4-6 second wakeup on the very first request after 15 minutes of inactivity (`--cpu-boost` cuts this roughly in half).

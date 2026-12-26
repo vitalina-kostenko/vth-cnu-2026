@@ -1,6 +1,6 @@
 # 01. UML Activity Diagram: `POST /api/v1/matches/submit` (Swim Lanes)
 
-> Lab 2, Part 1, task 1.1 (Lecture 4, Slide 33 — Task 01, Slide 20).
+> Lab 2, Part 1, task 1.1 (Lecture 4, Slide 33 - Task 01, Slide 20).
 
 The diagram shows the end-to-end match submission scenario. The vertical swim lanes map to the
 responsibilities of each component:
@@ -41,7 +41,7 @@ responsibilities of each component:
 | `[archive → 409]` | roster-service | **409 Conflict** (race: someone already submitted the match) |
 | `[archive → other error]` | roster-service | **400 Bad Request**, nothing is written to the DB |
 | `[analytics_db write failed]` | analytics_db | ROLLBACK → compensating `unarchive` → **500 Internal Server Error** |
-| `[success]` | — | **200 OK** `{ matchId, deltaRR, tierStatus }` |
+| `[success]` | - | **200 OK** `{ matchId, deltaRR, tierStatus }` |
 
 > **Step order (saga without an orchestrator):** the roster is archived **before** the DB write. If archiving
 > fails, nothing reaches the DB. If the DB write fails, the compensating `unarchive` action returns the

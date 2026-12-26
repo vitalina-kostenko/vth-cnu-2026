@@ -250,7 +250,7 @@ class RosterControllerTest {
             String token = authToken();
             String rosterId = createRoster(token, "Ascent");
 
-            // Roster is DRAFT, not ARCHIVED — unarchive should fail
+            // Roster is DRAFT, not ARCHIVED - unarchive should fail
             var unarchiveReq = HttpRequest.POST("/api/v1/rosters/" + rosterId + "/unarchive", "")
                 .header("X-Player-Id", "p-001")
                 .header("Authorization", "Bearer " + token);
@@ -521,7 +521,7 @@ class RosterControllerTest {
         }
 
         @Test
-        @DisplayName("WHEN DRAFT captain with enough members THEN offers add_agent, lock_in, transfer_captain, self — and NOT lock/submit/unarchive")
+        @DisplayName("WHEN DRAFT captain with enough members THEN offers add_agent, lock_in, transfer_captain, self - and NOT lock/submit/unarchive")
         void testDraftLinks() throws Exception {
             String token = authToken();
             for (int slot = 1; slot <= 2; slot++) {
@@ -543,7 +543,7 @@ class RosterControllerTest {
         }
 
         @Test
-        @DisplayName("WHEN LOCKED THEN offers unlock + submit_match (with the configured analytics href) — and NOT add_agent/lock_in")
+        @DisplayName("WHEN LOCKED THEN offers unlock + submit_match (with the configured analytics href) - and NOT add_agent/lock_in")
         void testLockedLinks() throws Exception {
             String token = authToken();
             for (int slot = 1; slot <= 2; slot++) {
@@ -569,7 +569,7 @@ class RosterControllerTest {
         }
 
         @Test
-        @DisplayName("WHEN ARCHIVED THEN offers unarchive — and NOT submit_match")
+        @DisplayName("WHEN ARCHIVED THEN offers unarchive - and NOT submit_match")
         void testArchivedLinks() throws Exception {
             String token = authToken();
             var archiveReq = HttpRequest.POST("/api/v1/rosters/" + TEST_ROSTER_ID + "/archive", "")
