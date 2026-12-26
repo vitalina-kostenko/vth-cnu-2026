@@ -17,7 +17,7 @@ import ua.cdu.edu.fotius.fspm.valorant.roster.application.JwtTokenService;
 /**
  * Authenticates incoming API requests by validating the {@code Authorization: Bearer <token>} header.
  *
- * <p>The login endpoint ({@code POST /api/v1/auth/login}) is intentionally excluded — it is how
+ * <p>The login endpoint ({@code POST /api/v1/auth/login}) is intentionally excluded - it is how
  * clients obtain a token, so it must be publicly accessible.</p>
  *
  * <p>Token validation is stateless: the filter checks the token prefix
@@ -47,13 +47,13 @@ public class JwtAuthenticationFilter implements HttpServerFilter {
             HttpRequest<?> request,
             ServerFilterChain chain) {
 
-        // Login is public — clients need this endpoint to obtain a token
+        // Login is public - clients need this endpoint to obtain a token
         if (request.getPath().equals(LOGIN_PATH) || request.getPath().equals(HEALTH_PATH)) {
             return chain.proceed(request);
         }
 
         // Every other /api/v1/** route requires a valid Bearer token.
-        // The frontend's mock fallback must never reach a live backend —
+        // The frontend's mock fallback must never reach a live backend -
         // in normal operation login issues a real "jwt-token-for-<tag>" token first.
         String authHeader = request.getHeaders().get(AUTH_HEADER);
 
@@ -74,7 +74,7 @@ public class JwtAuthenticationFilter implements HttpServerFilter {
         }
 
         log.info("Auth filter - authenticated: {} {}", request.getMethod(), request.getPath());
-        // Token is valid — proceed to the controller
+        // Token is valid - proceed to the controller
         return chain.proceed(request);
     }
 }

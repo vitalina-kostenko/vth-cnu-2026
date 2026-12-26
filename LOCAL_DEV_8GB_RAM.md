@@ -25,5 +25,5 @@ wsl --shutdown
   ./gradlew :match-analytics-service:test
   ./gradlew :rank-calculator-service:test
   ```
-- **Розробка без локального Docker:** створіть безкоштовну базу даних у **Neon PostgreSQL**, вкажіть її URL у змінних оточення (`DB_URL`, `DB_USER`, `DB_PASSWORD`) — тоді Docker Desktop можна не запускати під час роботи над сервісом.
+- **Розробка без локального Docker:** створіть безкоштовну базу даних у **Neon PostgreSQL**, вкажіть її URL у змінних оточення (`DB_URL`, `DB_USER`, `DB_PASSWORD`) - тоді Docker Desktop можна не запускати під час роботи над сервісом.
 - **Робота лише з фронтендом:** використовуйте автономний режим `make dev-mock` (~150 МБ RAM).

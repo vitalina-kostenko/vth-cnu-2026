@@ -142,7 +142,7 @@ public class RosterController {
             return HttpResponse.badRequest().body(new ErrorDto("INVALID_CREDENTIALS", "Invalid PIN"));
         }
 
-        // Issue stateless mock token — nothing stored in the database
+        // Issue stateless mock token - nothing stored in the database
         String token = tokenService.createToken(req.playerTag());
         log.info("POST /auth/login - success, token issued for {}", req.playerTag());
         return HttpResponse.ok(new LoginResponse(token, "Bearer", 3600));

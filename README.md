@@ -1,4 +1,4 @@
-# Valorant Tactical Hub — Starter Kit
+# Valorant Tactical Hub - Starter Kit
 
 Навчальний мікросервісний монорепозиторій (`ua.cdu.edu.fotius.fspm.valorant`).
 
@@ -37,13 +37,13 @@
 ## Архітектурна структура та навчальні завдання
 
 1. **`roster-service` (Зразок Pragmatic DDD + Light Hexagonal):**
-   * `domain/` — Aggregate Root `Roster`, Value Objects (`AgentPick`, `RosterId`, `PlayerId`, `AgentKey`), порт до БД `RosterRepository`.
-   * `application/` — `RosterApplicationService` (оркестрація Use Cases через `jakarta.inject`).
-   * `infrastructure/` — `JdbiRosterRepository` (JDBI 3 + HikariCP) та `RosterController` (REST, HAL `_links`, Micronaut Validation).
-2. **`match-analytics-service` (Лабораторна робота №1 — Рефакторинг у DDD):**
+   * `domain/` - Aggregate Root `Roster`, Value Objects (`AgentPick`, `RosterId`, `PlayerId`, `AgentKey`), порт до БД `RosterRepository`.
+   * `application/` - `RosterApplicationService` (оркестрація Use Cases через `jakarta.inject`).
+   * `infrastructure/` - `JdbiRosterRepository` (JDBI 3 + HikariCP) та `RosterController` (REST, HAL `_links`, Micronaut Validation).
+2. **`match-analytics-service` (Лабораторна робота №1 - Рефакторинг у DDD):**
    * Навмисно реалізований у стилі *Transaction Script* (SQL через JDBI 3 прямо в `MatchController`).
    * **Завдання:** винести бізнес-логіку та інваріанти в доменну модель, виділити порт репозиторію та `MatchApplicationService` за зразком `roster-service`.
-3. **`rank-calculator-service` (Лабораторна робота №2 — Перехід на DI):**
+3. **`rank-calculator-service` (Лабораторна робота №2 - Перехід на DI):**
    * Використовує `@FunctionalInterface RatingPolicy` зі статичним методом `defaultCompetitivePolicy`.
    * **Завдання:** перевести розрахунок рейтингу на інжектовані `@Singleton` біни через `jakarta.inject` з конфігурованими коефіцієнтами.
 
@@ -149,9 +149,9 @@
       http://localhost:8080/api/v1/rosters/r-101/agents
    ```
    Де: 
-      - slot (1..5) — номер слоту в команді (наприклад, 5 для тестування додавання 5-го чи 6-го агента в DRAFT або зміни вже зафіксованого складу LOCKED).
-      - agentId — ідентифікатор агента з каталогу valorant-api.com (у прикладі вказано UUID агента Jett, оскільки в коді є валідація формату UUID агентів).
-      - playerId — ідентифікатор гравця, який обирає цього агента.  
+      - slot (1..5) - номер слоту в команді (наприклад, 5 для тестування додавання 5-го чи 6-го агента в DRAFT або зміни вже зафіксованого складу LOCKED).
+      - agentId - ідентифікатор агента з каталогу valorant-api.com (у прикладі вказано UUID агента Jett, оскільки в коді є валідація формату UUID агентів).
+      - playerId - ідентифікатор гравця, який обирає цього агента.  
 3. Видалення агента з ростеру
    ```bash
    curl -i -X DELETE \
@@ -210,7 +210,7 @@
    gcloud auth configure-docker europe-west3-docker.pkg.dev # login in your region Artifact Registry
    ```
 
-### Крок В. Автентифікація у Firebase (один раз на проект — обов’язково перед деплоєм фронтенду)
+### Крок В. Автентифікація у Firebase (один раз на проект - обов’язково перед деплоєм фронтенду)
 1. Увійдіть у Firebase CLI:
    ```bash
    npx firebase-tools login
@@ -236,7 +236,7 @@
    ```bash
    make deploy-frontend
    ```
-6. По завершенню роботи — зупиніть мікросервіси та фронтенд, видаліть образи в GCP Artifact Registry.
+6. По завершенню роботи - зупиніть мікросервіси та фронтенд, видаліть образи в GCP Artifact Registry.
    ```bash
    make clean-all
    ```

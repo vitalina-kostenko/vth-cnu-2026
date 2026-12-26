@@ -1,6 +1,6 @@
 # 03. Observability: `GET /api/v1/health`
 
-> Lab 2, Part 1, task 1.4 (Lecture 5, Slide 14 — Task 03; Lecture 4, Slide 18; Lecture 5, Slide 10).
+> Lab 2, Part 1, task 1.4 (Lecture 5, Slide 14 - Task 03; Lecture 4, Slide 18; Lecture 5, Slide 10).
 
 ## What was implemented
 

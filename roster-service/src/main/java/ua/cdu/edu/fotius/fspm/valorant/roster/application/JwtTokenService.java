@@ -3,7 +3,7 @@ package ua.cdu.edu.fotius.fspm.valorant.roster.application;
 import jakarta.inject.Singleton;
 
 /**
- * Stateless JWT-style token service (educational mock — no cryptography).
+ * Stateless JWT-style token service (educational mock - no cryptography).
  *
  * Token format: "jwt-token-for-<playerTag>"
  *
@@ -18,7 +18,7 @@ public class JwtTokenService {
 
     /**
      * Creates a mock JWT token for the given player tag.
-     * Stateless — nothing is stored in the database.
+     * Stateless - nothing is stored in the database.
      */
     public String createToken(String playerTag) {
         return TOKEN_PREFIX + playerTag;

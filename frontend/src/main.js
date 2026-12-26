@@ -9,7 +9,7 @@ let CURRENT_USER_ID = localStorage.getItem('user_id') || 'p-001';
 // Resolves a HAL link href to an absolute URL. Server may emit either a
 // service-relative href ("/api/v1/rosters/...") or an absolute cross-service href
 // ("http://analytics.../submit"). The client must not know which service owns a
-// link — that is the whole point of following _links.
+// link - that is the whole point of following _links.
 export function resolveHalUrl(href) {
     return /^https?:\/\//i.test(href) ? href : `${ROSTER_SERVICE}${href}`;
 }
@@ -18,7 +18,7 @@ const CLOUD_TIMEOUT_MS = 30000;
 const WAKING_HINT_DELAY_MS = 1500;
 
 /**
- * apiFetch — hardened wrapper around fetch() for Cloud Run cold-start resilience.
+ * apiFetch - hardened wrapper around fetch() for Cloud Run cold-start resilience.
  *
  * WHY it exists:
  *   - match-analytics-service, roster-service, and rank-calculator-service can
@@ -40,7 +40,7 @@ const WAKING_HINT_DELAY_MS = 1500;
  * CAVEATS:
  *   - AbortSignal.timeout() is not available in very old browsers; in that case
  *     no timeout is applied (silent fallback).
- *   - This does NOT retry automatically — retry logic lives server-side
+ *   - This does NOT retry automatically - retry logic lives server-side
  *     (@Retryable on RosterServiceClient / RankCalculatorClient). The frontend
  *     caller is responsible for retry UI if desired.
  *   - The waking timer only updates #env-mode-badge; it does not block or delay
@@ -208,7 +208,7 @@ export async function loadRoster() {
     }
 
     // Against a live backend there must be a real token (from a successful login).
-    // Never send the mock fallback to the backend — show the not-logged-in state locally.
+    // Never send the mock fallback to the backend - show the not-logged-in state locally.
     if (!localStorage.getItem('jwt_token')) {
         currentRoster = null;
         renderRosterUI(currentRoster, 'unauthenticated');
@@ -241,7 +241,7 @@ export function renderRosterUI(roster, reason = 'unknown') {
     if (!roster) {
         const authBox = document.getElementById('auth-box');
         if (reason === 'unauthenticated') {
-            // User has no JWT yet — show a friendly prompt instead of "Roster not available".
+            // User has no JWT yet - show a friendly prompt instead of "Roster not available".
             // Pulse the auth box so their eye is drawn to the JWT Login control at the top.
             if (authBox) authBox.classList.add('ring-2', 'ring-valored', 'shadow-neon', 'animate-pulse');
             document.getElementById('roster-header').innerHTML = `
@@ -269,7 +269,7 @@ export function renderRosterUI(roster, reason = 'unknown') {
         return;
     }
 
-    // Authenticated roster — clear any lingering "login required" visual cue.
+    // Authenticated roster - clear any lingering "login required" visual cue.
     const authBox = document.getElementById('auth-box');
     if (authBox) authBox.classList.remove('ring-2', 'ring-valored', 'shadow-neon', 'animate-pulse');
     const currentMap = MAPS.find(m => m.name.toLowerCase() === roster.mapName.toLowerCase()) || MAPS[0];
@@ -404,7 +404,7 @@ const CAPTAIN_ERROR_MESSAGES = {
     400: 'Invalid captain transfer request',
     403: 'Only the current captain can transfer captaincy',
     404: 'Selected player is not a member of this roster',
-    409: 'Roster is LOCKED or ARCHIVED — captain cannot be changed'
+    409: 'Roster is LOCKED or ARCHIVED - captain cannot be changed'
 };
 
 function showCaptainFeedback(message, isError) {
@@ -753,7 +753,7 @@ if (matchForm) {
             };
 
             // HATEOAS: the roster's submit_match link says WHERE to submit and with
-            // what method. The frontend never hardcodes the analytics endpoint — the
+            // what method. The frontend never hardcodes the analytics endpoint - the
             // server owns that routing (note it can even be an absolute cross-service URL).
             const submitLink = currentRoster._links && currentRoster._links.submit_match;
             if (!submitLink) {
